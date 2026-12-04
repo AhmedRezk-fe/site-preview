@@ -1,28 +1,35 @@
 name: Deploy preview
+
 on:
-  push:
-    branches: [main]
-    paths: ['site.tar.gz']
   workflow_dispatch:
+
 permissions:
-  contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - run: mkdir site && tar xzf site.tar.gz -C site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Download site archive
+        run: |
+          curl -fsSL 'https://github.com/user-attachments/files/35862564/12-site.tar.gz' -o site.tar.gz
+          echo 'c6151f49aa6c0c9e940bc502935383fa  site.tar.gz' | md5sum -c -
+      - name: Extract site
+        run: mkdir site && tar xzf site.tar.gz -C site
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - id: d
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
